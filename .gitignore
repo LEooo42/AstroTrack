@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+**/build/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor / IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.gram/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Cache
+.eslintcache
+*.local
+
+# CMake build directory
+/build/
+
+# Compiled object files
+*.obj
+*.o
+
+# Debug symbols
+*.pdb
+*.ilk
+*.idb
+
+# Compiled executables
+*.exe
