@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <SPI.h>
-#include <TFT9341Touch.h>
+#include "src/third_party/TFT9341Touch/TFT9341Touch.h"
 #include <WiFi.h>
 #include <math.h>
 #include <stdlib.h>
