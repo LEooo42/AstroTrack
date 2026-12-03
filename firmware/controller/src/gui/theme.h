@@ -14,4 +14,5 @@ constexpr uint16_t COLOR_PANEL_SELECTED = 0x4800;
 constexpr uint16_t COLOR_BORDER = 0x4208;
 constexpr uint16_t COLOR_MUTED = 0xAD55;
 constexpr uint16_t COLOR_ACCENT = 0xFA49;
+constexpr uint16_t COLOR_SUCCESS = 0x3666;  // green
 constexpr uint16_t COLOR_TEXT = 0xFFFF;  // white

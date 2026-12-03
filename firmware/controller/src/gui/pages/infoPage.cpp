@@ -12,6 +12,8 @@ constexpr size_t INFO_VALUE_SIZE = 33;
 
 constexpr Rect backButton = {8, 21, 47, 25};
 constexpr Rect backHit = {0, STATUS_BAR_HEIGHT, 62, 32};
+constexpr Rect testButton = {249, 21, 63, 25};
+constexpr Rect testHit = {232, STATUS_BAR_HEIGHT, 88, 32};
 constexpr Rect infoNetworkPanel = {8, 50, 304, 105};
 constexpr Rect infoClockPanel = {8, 163, 148, 69};
 constexpr Rect infoDatePanel = {164, 163, 148, 69};
@@ -71,6 +73,7 @@ void infoPageDraw()
   lcd.fillScreen(COLOR_BG);
   drawButton(backButton, "<", COLOR_PANEL, 2);
   drawText(68, 25, "DEVICE INFO", 2, COLOR_TEXT);
+  drawButton(testButton, "TEST", COLOR_PANEL_SELECTED, 2);
   lcd.drawHLine(8, 48, 304, COLOR_BORDER);
 
   drawPanel(infoNetworkPanel);
@@ -116,5 +119,9 @@ void infoPageHandleTouch(int16_t x, int16_t y)
   if (backHit.contains(x, y))
   {
     showPage(Page::Dashboard);
+  }
+  else if (testHit.contains(x, y))
+  {
+    showPage(Page::AstronomyTest);
   }
 }

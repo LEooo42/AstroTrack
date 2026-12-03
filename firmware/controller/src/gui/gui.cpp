@@ -7,6 +7,7 @@
 #include "statusBar.h"
 #include "theme.h"
 #include "touchInput.h"
+#include "pages/astronomyTestPage.h"
 #include "pages/calibrationPage.h"
 #include "pages/dashboard.h"
 #include "pages/infoPage.h"
@@ -47,6 +48,10 @@ static void updateLiveData(bool redraw)
   {
     infoPageUpdate(clock, connected, redraw);
   }
+  else if (activePage == Page::AstronomyTest)
+  {
+    astronomyTestPageUpdate(redraw);
+  }
 }
 
 static void handleTouch()
@@ -73,9 +78,13 @@ static void handleTouch()
   {
     dashboardHandleTouch(x, y);
   }
-  else
+  else if (activePage == Page::Info)
   {
     infoPageHandleTouch(x, y);
+  }
+  else
+  {
+    astronomyTestPageHandleTouch(x, y);
   }
 }
 
@@ -134,6 +143,9 @@ void redrawPage()
       break;
     case Page::Info:
       infoPageDraw();
+      break;
+    case Page::AstronomyTest:
+      astronomyTestPageDraw();
       break;
   }
   updateLiveData(true);
