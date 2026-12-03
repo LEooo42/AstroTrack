@@ -38,6 +38,9 @@ Thumbs.db
 .eslintcache
 *.local
 
+# PlatformIO build directory
+.pio/
+
 # CMake build directory
 /build/
 
