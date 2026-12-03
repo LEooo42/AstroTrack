@@ -13,6 +13,7 @@ struct ObserverSite
 
 /* Solar system bodies AstroTrack can point at */
 enum class SkyBody : uint8_t { Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune };
+constexpr uint8_t SKY_BODY_COUNT = static_cast<uint8_t>(SkyBody::Neptune) + 1;
 
 /* An object outside the solar system, such as a star, galaxy or black hole, given by its J2000 coordinates.
    Right ascension in hours (0 up to 24), declination in degrees (north positive), distance in light-years (at least 1). */

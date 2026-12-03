@@ -6,13 +6,13 @@
 #include "calibrationPage.h"
 #include "../gui.h"
 #include "../theme.h"
+#include "../../astronomy/skyTargets.h"
 
 constexpr unsigned long NOTICE_DURATION_MS = 2500;
 
 constexpr Rect cameraPanel = {0, 78, SCREEN_WIDTH, 122};
 constexpr Rect cameraStatus = {4, 179, SCREEN_WIDTH - 8, 17};
 constexpr Rect targetButton = {8, 50, 148, 24};
-constexpr int16_t TARGET_ROW_HEIGHT = 28;
 constexpr Rect infoButton = {8, 206, 96, 27};
 constexpr Rect gotoButton = {112, 206, 96, 27};
 constexpr Rect captureButton = {216, 206, 96, 27};
@@ -23,17 +23,92 @@ constexpr Rect gotoHit = {108, 202, 104, 38};
 constexpr Rect captureHit = {212, 202, 108, 38};
 constexpr Rect calibrateHit = {232, STATUS_BAR_HEIGHT, 88, 32};
 
-const char *const targetNames[] = {"Moon", "Mars", "Jupiter", "Vega"};
-constexpr uint8_t TARGET_COUNT = sizeof(targetNames) / sizeof(targetNames[0]);
+/* Target menu: a grid that opens over the camera view, with the solar system bodies
+   in one section and the star catalog objects in a second section below it */
+constexpr int16_t MENU_X = 8;
+constexpr int16_t MENU_Y = 78;
+constexpr int16_t MENU_WIDTH = 304;
+constexpr int16_t MENU_PADDING = 6;
+constexpr int16_t MENU_GAP = 4;
+constexpr int16_t MENU_CELL_HEIGHT = 26;
+constexpr int16_t MENU_HEADING_HEIGHT = 12;
+constexpr uint8_t SOLAR_SYSTEM_COLUMNS = 3;
+constexpr uint8_t DEEP_SKY_COLUMNS = 4;
 
-static uint8_t selectedTarget = 0;
+/* Rows needed to hold "count" cells in "columns" columns */
+constexpr int16_t gridRows(uint8_t count, uint8_t columns)
+{
+  return (count + columns - 1) / columns;
+}
+
+constexpr int16_t SOLAR_SYSTEM_HEADING_Y = MENU_Y + MENU_PADDING;
+constexpr int16_t SOLAR_SYSTEM_GRID_Y = SOLAR_SYSTEM_HEADING_Y + MENU_HEADING_HEIGHT;
+constexpr int16_t DEEP_SKY_HEADING_Y = SOLAR_SYSTEM_GRID_Y + gridRows(SKY_BODY_COUNT, SOLAR_SYSTEM_COLUMNS) * (MENU_CELL_HEIGHT + MENU_GAP) + 2;
+constexpr int16_t DEEP_SKY_GRID_Y = DEEP_SKY_HEADING_Y + MENU_HEADING_HEIGHT;
+constexpr int16_t MENU_BOTTOM = DEEP_SKY_GRID_Y + gridRows(STAR_CATALOG_COUNT, DEEP_SKY_COLUMNS) * (MENU_CELL_HEIGHT + MENU_GAP) - MENU_GAP + MENU_PADDING;
+static_assert(MENU_BOTTOM <= SCREEN_HEIGHT, "Every target must fit in the target menu");
+constexpr Rect targetMenu = {MENU_X, MENU_Y, MENU_WIDTH, MENU_BOTTOM - MENU_Y};
+
+static uint8_t selectedTarget = static_cast<uint8_t>(SkyBody::Moon);
 static bool targetDropdownOpen = false;
 static const char *notice = nullptr;
 static unsigned long noticeStarted = 0;
 
-static Rect targetRow(uint8_t index)
+/*
+Function to find one cell of a grid in the target menu
+Parameters:
+- top: The y-coordinate of the grid's first row
+- columns: How many cells fit side by side
+- index: The cell's place in the grid, filled left to right and then top to bottom
+Returns:
+- The cell's rectangle on screen
+*/
+static Rect menuGridCell(int16_t top, uint8_t columns, uint8_t index)
 {
-  return {targetButton.x, static_cast<int16_t>(targetButton.y + targetButton.height + index * TARGET_ROW_HEIGHT), targetButton.width, TARGET_ROW_HEIGHT};
+  // Each column gets an equal share of the width, gap included. Working out both edges this way
+  // spreads the leftover pixels across the columns, so the last cell ends exactly at the padding.
+  const int16_t left = MENU_X + MENU_PADDING;
+  const int16_t span = MENU_WIDTH - 2 * MENU_PADDING + MENU_GAP;
+  const uint8_t column = index % columns;
+  const int16_t x = left + column * span / columns;
+  const int16_t right = left + (column + 1) * span / columns - MENU_GAP;
+  const int16_t y = top + (index / columns) * (MENU_CELL_HEIGHT + MENU_GAP);
+  return {x, y, static_cast<int16_t>(right - x), MENU_CELL_HEIGHT};
+}
+
+/*
+Function to find a target's cell in the target menu
+Parameters:
+- target: The target's number, from 0 up to SKY_TARGET_COUNT - 1
+Returns:
+- The cell's rectangle on screen
+*/
+static Rect targetCell(uint8_t target)
+{
+  if (skyTargetInSolarSystem(target))
+  {
+    return menuGridCell(SOLAR_SYSTEM_GRID_Y, SOLAR_SYSTEM_COLUMNS, target);
+  }
+  return menuGridCell(DEEP_SKY_GRID_Y, DEEP_SKY_COLUMNS, target - SKY_BODY_COUNT);
+}
+
+/*
+Function to draw the target menu over the camera view, with the selected target highlighted
+Parameters:
+- None
+Returns:
+- None
+*/
+static void drawTargetMenu()
+{
+  lcd.fillRect(targetMenu.x, targetMenu.y, targetMenu.width, targetMenu.height, COLOR_BG);
+  lcd.drawRect(targetMenu.x, targetMenu.y, targetMenu.width - 1, targetMenu.height - 1, COLOR_BORDER);
+  drawText(MENU_X + MENU_PADDING, SOLAR_SYSTEM_HEADING_Y, "SOLAR SYSTEM", 1, COLOR_MUTED);
+  drawText(MENU_X + MENU_PADDING, DEEP_SKY_HEADING_Y, "STARS, GALAXIES & BLACK HOLES", 1, COLOR_MUTED);
+  for (uint8_t i = 0; i < SKY_TARGET_COUNT; ++i)
+  {
+    drawButton(targetCell(i), skyTargetName(i), i == selectedTarget ? COLOR_PANEL_SELECTED : COLOR_PANEL);
+  }
 }
 
 static void drawCameraStatus()
@@ -81,21 +156,20 @@ void dashboardDraw()
 
   drawPanel(targetButton);
   drawText(14, 58, "TARGET", 1, COLOR_MUTED);
-  drawText(56, 58, targetNames[selectedTarget], 1, COLOR_TEXT);
+  drawText(56, 58, skyTargetName(selectedTarget), 1, COLOR_TEXT);
   drawText(142, 58, targetDropdownOpen ? "^" : "v", 1, COLOR_ACCENT);
   drawText(166, 58, "AZ --.-", 1, COLOR_MUTED);
   drawText(244, 58, "ALT --.-", 1, COLOR_MUTED);
-  drawButton(infoButton, "INFO", COLOR_PANEL, 2);
-  drawButton(gotoButton, "GOTO", COLOR_PANEL, 2);
-  drawButton(captureButton, "CAPTURE", COLOR_PANEL_SELECTED, 2);
-
+  // The open target menu covers the bottom buttons, so they are only drawn while it is closed.
   if (targetDropdownOpen)
   {
-    for (uint8_t i = 0; i < TARGET_COUNT; ++i)
-    {
-      const Rect row = targetRow(i);
-      drawButton(row, targetNames[i], i == selectedTarget ? COLOR_PANEL_SELECTED : COLOR_PANEL);
-    }
+    drawTargetMenu();
+  }
+  else
+  {
+    drawButton(infoButton, "INFO", COLOR_PANEL, 2);
+    drawButton(gotoButton, "GOTO", COLOR_PANEL, 2);
+    drawButton(captureButton, "CAPTURE", COLOR_PANEL_SELECTED, 2);
   }
 }
 
@@ -104,13 +178,13 @@ void dashboardHandleTouch(int16_t x, int16_t y)
   // Consume dismissal touches so underlying actions cannot fire accidentally.
   if (targetDropdownOpen)
   {
-    for (uint8_t i = 0; i < TARGET_COUNT; ++i)
+    for (uint8_t i = 0; i < SKY_TARGET_COUNT; ++i)
     {
-      if (targetRow(i).contains(x, y))
+      if (targetCell(i).contains(x, y))
       {
         selectedTarget = i;
         Serial.print("Selected target: ");
-        Serial.println(targetNames[selectedTarget]);
+        Serial.println(skyTargetName(selectedTarget));
         dashboardShowNotice("TARGET SELECTED");
         break;
       }
@@ -137,7 +211,7 @@ void dashboardHandleTouch(int16_t x, int16_t y)
   else if (gotoHit.contains(x, y))
   {
     Serial.print("GOTO requested for ");
-    Serial.println(targetNames[selectedTarget]);
+    Serial.println(skyTargetName(selectedTarget));
     dashboardShowNotice("MOTION NOT CONNECTED");
   }
   else if (captureHit.contains(x, y))

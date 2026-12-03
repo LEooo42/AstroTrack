@@ -6,7 +6,7 @@
 #include "../gui.h"
 #include "../theme.h"
 #include "../../astronomy/astronomyEngine.h"
-#include "../../astronomy/starCatalog.h"
+#include "../../astronomy/skyTargets.h"
 #include "../../system/config.h"
 #include "../../system/timeManager.h"
 
@@ -31,11 +31,8 @@ constexpr int16_t ALTITUDE_X = 214;
 constexpr int16_t HORIZON_X = 262;
 constexpr int16_t CALC_LABEL_X = 232;
 
-/* Solar system bodies fill the top of the table, and the star catalog objects follow them */
-constexpr SkyBody solarSystem[] = {SkyBody::Sun, SkyBody::Moon, SkyBody::Mercury, SkyBody::Venus, SkyBody::Mars,
-                                   SkyBody::Jupiter, SkyBody::Saturn, SkyBody::Uranus, SkyBody::Neptune};
-constexpr uint8_t SOLAR_SYSTEM_COUNT = sizeof(solarSystem) / sizeof(solarSystem[0]);
-constexpr uint8_t SKY_ROW_COUNT = SOLAR_SYSTEM_COUNT + STAR_CATALOG_COUNT;
+/* One row per sky target, solar system bodies first */
+constexpr uint8_t SKY_ROW_COUNT = SKY_TARGET_COUNT;
 static_assert(ROW_Y + SKY_ROW_COUNT * ROW_HEIGHT <= FOOTER_Y, "Every sky row must fit above the footer");
 static const ObserverSite site = {SITE_LATITUDE, SITE_LONGITUDE, SITE_ELEVATION};
 
@@ -58,24 +55,6 @@ Returns:
 static void drawTextRight(int16_t right, int16_t y, const char *text, uint16_t color)
 {
   drawText(right - static_cast<int16_t>(strlen(text)) * CHAR_WIDTH, y, text, 1, color);
-}
-
-/*
-Function to calculate where the object in a row of the sky table appears in the sky
-Parameters:
-- row: The row of the sky table, solar system bodies first and then the star catalog
-- utc: The moment to calculate for, in Unix seconds
-- position: Filled with the object's azimuth and altitude in degrees
-Returns:
-- true if the position was calculated, false otherwise
-*/
-static bool calculateRow(uint8_t row, time_t utc, HorizontalPosition &position)
-{
-  if (row < SOLAR_SYSTEM_COUNT)
-  {
-    return astronomyGetPosition(solarSystem[row], utc, site, position);
-  }
-  return astronomyGetFixedPosition(starCatalogObject(row - SOLAR_SYSTEM_COUNT).position, utc, site, position);
 }
 
 /*
@@ -124,7 +103,7 @@ static void clearSkyTable()
 /*
 Function to draw a single row of the sky table, including name, type, azimuth, altitude, and visibility status
 Parameters:
-- row: The row of the sky table, solar system bodies first and then the star catalog
+- row: The row of the sky table, which is also the sky target's number
 - position: Pointer to the HorizontalPosition struct containing azimuth and altitude; if nullptr, the position is shown as ---
 Returns:
 - None
@@ -148,14 +127,10 @@ static void drawSkyRow(uint8_t row, const HorizontalPosition *position)
   }
   memcpy(lastSkyRows[row], text, sizeof(text));
 
-  const bool inSolarSystem = row < SOLAR_SYSTEM_COUNT;
-  const char *name = inSolarSystem ? astronomyBodyName(solarSystem[row]) : starCatalogObject(row - SOLAR_SYSTEM_COUNT).name;
-  const char *kind = inSolarSystem ? astronomyBodyKind(solarSystem[row]) : starCatalogObject(row - SOLAR_SYSTEM_COUNT).kind;
-
   const int16_t y = ROW_Y + row * ROW_HEIGHT;
   lcd.fillRect(LEFT_X, y, TABLE_WIDTH, TEXT_HEIGHT, COLOR_PANEL);
-  drawText(LEFT_X, y, name, 1, COLOR_TEXT);
-  drawText(KIND_X, y, kind, 1, COLOR_MUTED);
+  drawText(LEFT_X, y, skyTargetName(row), 1, COLOR_TEXT);
+  drawText(KIND_X, y, skyTargetKind(row), 1, COLOR_MUTED);
   drawText(AZIMUTH_X, y, azimuth, 1, COLOR_TEXT);
   drawText(ALTITUDE_X, y, altitude, 1, COLOR_TEXT);
   if (position)
@@ -219,7 +194,7 @@ void astronomyTestPageUpdate(bool redraw)
   const unsigned long started = millis();
   for (uint8_t i = 0; i < SKY_ROW_COUNT; ++i)
   {
-    calculated[i] = calculateRow(i, utc, positions[i]);
+    calculated[i] = skyTargetGetPosition(i, utc, site, positions[i]);
   }
   const unsigned long elapsed = millis() - started;
 
