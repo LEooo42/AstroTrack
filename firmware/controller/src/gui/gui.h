@@ -4,7 +4,7 @@
 
 #include "../third_party/TFT9341Touch/TFT9341Touch.h"
 
-enum class Page { Calibration, Dashboard, Info };
+enum class Page { Calibration, Dashboard, Info, AstronomyTest };
 
 struct Rect
 {

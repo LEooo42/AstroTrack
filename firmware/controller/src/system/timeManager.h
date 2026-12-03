@@ -9,3 +9,6 @@ void timeUpdate();
 
 /* Fills `local` with the local time. Returns false until the clock has been set. */
 bool timeGetLocal(struct tm &local);
+
+/* Fills `utc` with the current Unix time. Returns false until the clock has been set. */
+bool timeGetUtc(time_t &utc);

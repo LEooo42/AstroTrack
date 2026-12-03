@@ -49,3 +49,17 @@ bool timeGetLocal(struct tm &local)
   //tm_year counts from 1900, so anything before 2024 means the clock was never set.
   return localtime_r(&seconds, &local) && local.tm_year >= 124;
 }
+
+/*
+Function to get the current time as Unix seconds in UTC
+Parameters:
+- utc: A reference to a time_t where the current time will be stored
+Returns:
+- true if the clock has been set, false otherwise
+*/
+bool timeGetUtc(time_t &utc)
+{
+  //1704067200 is 2024-01-01 00:00 UTC, matching the check in timeGetLocal.
+  utc = time(nullptr);
+  return utc >= 1704067200;
+}
