@@ -17,28 +17,34 @@ tft9341touch lcd(TFT_CS_PIN, TFT_DC_PIN, TOUCH_CS_PIN, TOUCH_IRQ_PIN);
 enum class Page { Calibration, Dashboard, Info };
 enum class TouchState { Released, Unstable, Pressed };
 
-struct Rect {
+struct Rect 
+{
   int16_t x, y, width, height;
 
-  bool contains(int16_t px, int16_t py) const {
+  bool contains(int16_t px, int16_t py) const 
+  {
     return px >= x && px < x + width && py >= y && py < y + height;
   }
 };
 
-struct TouchPoint {
+struct TouchPoint 
+{
   uint16_t x, y;
 };
 
-struct ScreenPoint {
+struct ScreenPoint 
+{
   int32_t x, y;
 };
 
 constexpr uint8_t CAL_POINT_COUNT = 4;
-struct TouchCalibration {
+struct TouchCalibration 
+{
   TouchPoint corners[CAL_POINT_COUNT];
 };
 
-struct TouchTransform {
+struct TouchTransform 
+{
   float centerX, centerY;
   float xx, xy, yx, yy;
 };
@@ -134,20 +140,18 @@ bool buildTouchTransform(const TouchCalibration &candidate, TouchTransform &tran
 TouchState readTouchPoint(TouchPoint &point);
 void captureCalibrationPoint(const TouchPoint &point);
 
-Rect targetRow(uint8_t index) {
-  return {targetButton.x,
-          static_cast<int16_t>(targetButton.y + targetButton.height +
-                               index * TARGET_ROW_HEIGHT),
-          targetButton.width, TARGET_ROW_HEIGHT};
+Rect targetRow(uint8_t index) 
+{
+  return {targetButton.x, static_cast<int16_t>(targetButton.y + targetButton.height + index * TARGET_ROW_HEIGHT), targetButton.width, TARGET_ROW_HEIGHT};
 }
 
-void drawText(int16_t x, int16_t y, const char *message,
-              uint8_t scale, uint16_t color) {
-  lcd.print(static_cast<uint16_t>(x), static_cast<uint16_t>(y),
-            String(message), scale, color);
+void drawText(int16_t x, int16_t y, const char *message, uint8_t scale, uint16_t color) 
+{
+    lcd.print(static_cast<uint16_t>(x), static_cast<uint16_t>(y), String(message), scale, color);
 }
 
-void drawButton(const Rect &rect, const char *label, uint16_t fill, uint8_t scale) {
+void drawButton(const Rect &rect, const char *label, uint16_t fill, uint8_t scale) 
+{
   lcd.fillRoundRect(rect.x, rect.y, rect.width, rect.height, 5, fill);
   lcd.drawRoundRect(rect.x, rect.y, rect.width, rect.height, 5, COLOR_BORDER);
 
@@ -157,12 +161,14 @@ void drawButton(const Rect &rect, const char *label, uint16_t fill, uint8_t scal
   drawText(labelX, labelY, label, scale, COLOR_TEXT);
 }
 
-void drawPanel(const Rect &rect) {
+void drawPanel(const Rect &rect) 
+{
   lcd.fillRect(rect.x, rect.y, rect.width, rect.height, COLOR_PANEL);
   lcd.drawRect(rect.x, rect.y, rect.width - 1, rect.height - 1, COLOR_BORDER);
 }
 
-void drawWifiIcon(bool connected) {
+void drawWifiIcon(bool connected) 
+{
   constexpr int16_t x = SCREEN_WIDTH - 28;
   constexpr int16_t y = 3;
   const uint16_t color = connected ? COLOR_TEXT : COLOR_MUTED;
@@ -176,61 +182,72 @@ void drawWifiIcon(bool connected) {
   lcd.drawLine(x + 11, y + 4, x + 14, y + 7, color);
   lcd.fillRect(x + 8, y + 8, 2, 2, color);
 
-  if (!connected) {
+  if (!connected) 
+  {
     lcd.drawLine(x + 2, y, x + 15, y + 11, COLOR_ACCENT);
   }
 }
 
-void updateInfoValue(int16_t y, const char *value, char *previous, bool redraw) {
-  if (redraw || strcmp(value, previous) != 0) {
+void updateInfoValue(int16_t y, const char *value, char *previous, bool redraw) 
+{
+  if (redraw || strcmp(value, previous) != 0) 
+  {
     lcd.fillRect(104, y, 192, 8, COLOR_PANEL);
     drawText(104, y, value, 1, COLOR_TEXT);
     snprintf(previous, INFO_VALUE_SIZE, "%s", value);
   }
 }
 
-void updateInfoNetwork(bool connected, bool redraw) {
+void updateInfoNetwork(bool connected, bool redraw) 
+{
   const String network = connected ? WiFi.SSID() : String(WIFI_SSID);
   char ssid[INFO_VALUE_SIZE];
   snprintf(ssid, sizeof(ssid), "%s", network.length() ? network.c_str() : "--");
   // The display's built-in font supports printable ASCII.
-  for (char *ch = ssid; *ch; ++ch) {
+  for (char *ch = ssid; *ch; ++ch) 
+  {
     const unsigned char value = static_cast<unsigned char>(*ch);
-    if (value < 32 || value > 126) {
+    if (value < 32 || value > 126)
+    {
       *ch = '?';
     }
   }
 
   const String ip = connected ? WiFi.localIP().toString() : String("--");
   char signal[16] = "--";
-  if (connected) {
+  if (connected) 
+  {
     snprintf(signal, sizeof(signal), "%ld dBm", static_cast<long>(WiFi.RSSI()));
   }
 
-  if (redraw || connected != lastWifiConnected) {
+  if (redraw || connected != lastWifiConnected) 
+  {
     lcd.fillRect(216, 66, 80, 8, COLOR_PANEL);
-    drawText(216, 66, connected ? "CONNECTED" : "DISCONNECTED", 1,
-             connected ? COLOR_TEXT : COLOR_ACCENT);
+    drawText(216, 66, connected ? "CONNECTED" : "DISCONNECTED", 1, connected ? COLOR_TEXT : COLOR_ACCENT);
   }
   updateInfoValue(90, ssid, lastSsid, redraw);
   updateInfoValue(109, ip.c_str(), lastIp, redraw);
   updateInfoValue(128, signal, lastSignal, redraw);
 }
 
-void updateStatusBar(bool redraw) {
+void updateStatusBar(bool redraw) 
+{
   const unsigned long now = millis();
-  if (!redraw && now - lastStatusPoll < STATUS_POLL_MS) {
+  if (!redraw && now - lastStatusPoll < STATUS_POLL_MS) 
+  {
     return;
   }
   lastStatusPoll = now;
 
   const bool connected = WiFi.status() == WL_CONNECTED;
-  if (connected && !ntpStarted) {
+  if (connected && !ntpStarted) 
+  {
     configTzTime(LOCAL_TIMEZONE, NTP_SERVER);
     ntpStarted = true;
   }
 
-  if (page == Page::Calibration) {
+  if (page == Page::Calibration) 
+  {
     return;
   }
 
@@ -238,32 +255,40 @@ void updateStatusBar(bool redraw) {
   struct tm local = {};
   const bool clockValid = localtime_r(&seconds, &local) && local.tm_year >= 124;
   char clockText[9] = "--:--:--";
-  if (clockValid) {
+  if (clockValid) 
+  {
     strftime(clockText, sizeof(clockText), "%H:%M:%S", &local);
   }
 
-  if (redraw) {
+  if (redraw) 
+  {
     lcd.fillRect(0, 0, SCREEN_WIDTH, STATUS_BAR_HEIGHT, COLOR_PANEL);
     lcd.drawHLine(0, STATUS_BAR_HEIGHT - 1, SCREEN_WIDTH, COLOR_BORDER);
   }
-  if (redraw || strcmp(clockText, lastClockText) != 0) {
+  if (redraw || strcmp(clockText, lastClockText) != 0) 
+  {
     lcd.fillRect(12, 4, 48, 10, COLOR_PANEL);
     drawText(12, 5, clockText, 1, COLOR_TEXT);
-    if (page == Page::Info) {
+    if (page == Page::Info) 
+    {
       lcd.fillRect(20, 196, 96, 16, COLOR_PANEL);
       drawText(20, 196, clockText, 2, COLOR_TEXT);
     }
     memcpy(lastClockText, clockText, sizeof(lastClockText));
   }
-  if (redraw || connected != lastWifiConnected) {
+  if (redraw || connected != lastWifiConnected) 
+  {
     drawWifiIcon(connected);
   }
-  if (page == Page::Info) {
+  if (page == Page::Info) 
+  {
     char dateText[11] = "--/--/----";
-    if (clockValid) {
+    if (clockValid) 
+    {
       strftime(dateText, sizeof(dateText), "%d/%m/%Y", &local);
     }
-    if (redraw || strcmp(dateText, lastDateText) != 0) {
+    if (redraw || strcmp(dateText, lastDateText) != 0) 
+    {
       lcd.fillRect(176, 196, 120, 16, COLOR_PANEL);
       drawText(176, 196, dateText, 2, COLOR_TEXT);
       memcpy(lastDateText, dateText, sizeof(lastDateText));
@@ -273,26 +298,28 @@ void updateStatusBar(bool redraw) {
   lastWifiConnected = connected;
 }
 
-void drawCameraStatus() {
-  if (page != Page::Dashboard || targetDropdownOpen) {
+void drawCameraStatus() 
+{
+  if (page != Page::Dashboard || targetDropdownOpen) 
+  {
     return;
   }
 
-  lcd.fillRect(cameraStatus.x, cameraStatus.y, cameraStatus.width,
-               cameraStatus.height, COLOR_PANEL);
+  lcd.fillRect(cameraStatus.x, cameraStatus.y, cameraStatus.width, cameraStatus.height, COLOR_PANEL);
   const char *label = notice ? notice : "CAMERA OFFLINE";
   const int16_t labelWidth = static_cast<int16_t>(strlen(label) * 6);
-  drawText(cameraStatus.x + (cameraStatus.width - labelWidth) / 2, cameraStatus.y + 4,
-           label, 1, notice ? COLOR_ACCENT : COLOR_MUTED);
+  drawText(cameraStatus.x + (cameraStatus.width - labelWidth) / 2, cameraStatus.y + 4, label, 1, notice ? COLOR_ACCENT : COLOR_MUTED);
 }
 
-void showNotice(const char *message) {
+void showNotice(const char *message) 
+{
   notice = message;
   noticeStarted = millis();
   drawCameraStatus();
 }
 
-void drawCalibration() {
+void drawCalibration() 
+{
   lcd.fillScreen(COLOR_BG);
 
   drawText(109, 88, "TOUCH CALIBRATION", 1, COLOR_TEXT);
@@ -307,7 +334,8 @@ void drawCalibration() {
   lcd.drawVLine(point.x, point.y - 10, 21, COLOR_ACCENT);
 }
 
-void drawDashboard() {
+void drawDashboard() 
+{
   lcd.fillScreen(COLOR_BG);
   drawText(8, 25, "ASTROTRACK", 2, COLOR_ACCENT);
   drawButton(calibrateButton, "CAL", COLOR_PANEL_SELECTED, 2);
@@ -330,16 +358,18 @@ void drawDashboard() {
   drawButton(gotoButton, "GOTO", COLOR_PANEL, 2);
   drawButton(captureButton, "CAPTURE", COLOR_PANEL_SELECTED, 2);
 
-  if (targetDropdownOpen) {
-    for (uint8_t i = 0; i < TARGET_COUNT; ++i) {
+  if (targetDropdownOpen) 
+  {
+    for (uint8_t i = 0; i < TARGET_COUNT; ++i) 
+    {
       const Rect row = targetRow(i);
-      drawButton(row, targetNames[i],
-                 i == selectedTarget ? COLOR_PANEL_SELECTED : COLOR_PANEL);
+      drawButton(row, targetNames[i], i == selectedTarget ? COLOR_PANEL_SELECTED : COLOR_PANEL);
     }
   }
 }
 
-void drawInfo() {
+void drawInfo() 
+{
   lcd.fillScreen(COLOR_BG);
   drawButton(backButton, "<", COLOR_PANEL, 2);
   drawText(68, 25, "DEVICE INFO", 2, COLOR_TEXT);
@@ -358,7 +388,8 @@ void drawInfo() {
   drawText(176, 176, "LOCAL DATE", 1, COLOR_MUTED);
 }
 
-void printTFT() {
+void printTFT() 
+{
   switch (page) {
     case Page::Calibration:
       drawCalibration();
@@ -373,20 +404,22 @@ void printTFT() {
   updateStatusBar(true);
 }
 
-ScreenPoint mapTouch(const TouchPoint &point, const TouchTransform &transform) {
+ScreenPoint mapTouch(const TouchPoint &point, const TouchTransform &transform) 
+{
   const float x = point.x - transform.centerX;
   const float y = point.y - transform.centerY;
   return {
-    static_cast<int32_t>(lroundf((SCREEN_WIDTH - 1) * 0.5f +
-                                transform.xx * x + transform.xy * y)),
-    static_cast<int32_t>(lroundf((SCREEN_HEIGHT - 1) * 0.5f +
-                                transform.yx * x + transform.yy * y))
+    static_cast<int32_t>(lroundf((SCREEN_WIDTH - 1) * 0.5f + transform.xx * x + transform.xy * y)),
+    static_cast<int32_t>(lroundf((SCREEN_HEIGHT - 1) * 0.5f + transform.yx * x + transform.yy * y))
   };
 }
 
-bool buildTouchTransform(const TouchCalibration &candidate, TouchTransform &transform) {
-  for (const TouchPoint &point : candidate.corners) {
-    if (point.x > RAW_MAX || point.y > RAW_MAX) {
+bool buildTouchTransform(const TouchCalibration &candidate, TouchTransform &transform) 
+{
+  for (const TouchPoint &point : candidate.corners) 
+  {
+    if (point.x > RAW_MAX || point.y > RAW_MAX) 
+    {
       return false;
     }
   }
@@ -402,7 +435,8 @@ bool buildTouchTransform(const TouchCalibration &candidate, TouchTransform &tran
   const float downX = (bl.x - tl.x + br.x - tr.x) * 0.5f;
   const float downY = (bl.y - tl.y + br.y - tr.y) * 0.5f;
   const float determinant = rightX * downY - rightY * downX;
-  if (fabsf(determinant) < 250000.0f) {
+  if (fabsf(determinant) < 250000.0f) 
+  {
     return false;
   }
 
@@ -416,8 +450,8 @@ bool buildTouchTransform(const TouchCalibration &candidate, TouchTransform &tran
   };
   for (uint8_t i = 0; i < CAL_POINT_COUNT; ++i) {
     const ScreenPoint mapped = mapTouch(candidate.corners[i], result);
-    if (labs(mapped.x - calibrationTargets[i].x) > 16 ||
-        labs(mapped.y - calibrationTargets[i].y) > 16) {
+    if (labs(mapped.x - calibrationTargets[i].x) > 16 || labs(mapped.y - calibrationTargets[i].y) > 16) 
+    {
       return false;
     }
   }
@@ -426,18 +460,18 @@ bool buildTouchTransform(const TouchCalibration &candidate, TouchTransform &tran
   return true;
 }
 
-bool loadCalibration() {
+bool loadCalibration() 
+{
   Preferences preferences;
-  if (!preferences.begin(PREFERENCES_NAMESPACE, true)) {
+  if (!preferences.begin(PREFERENCES_NAMESPACE, true)) 
+  {
     return false;
   }
 
   TouchCalibration saved = {};
-  bool valid = preferences.isKey(CALIBRATION_KEY) &&
-               preferences.getBytes(CALIBRATION_KEY, &saved, sizeof(saved)) == sizeof(saved) &&
-               buildTouchTransform(saved, touchTransform);
-  if (!valid && preferences.isKey(PORTRAIT_CALIBRATION_KEY) &&
-      preferences.getBytes(PORTRAIT_CALIBRATION_KEY, &saved, sizeof(saved)) == sizeof(saved)) {
+  bool valid = preferences.isKey(CALIBRATION_KEY) && preferences.getBytes(CALIBRATION_KEY, &saved, sizeof(saved)) == sizeof(saved) && buildTouchTransform(saved, touchTransform);
+  if (!valid && preferences.isKey(PORTRAIT_CALIBRATION_KEY) && preferences.getBytes(PORTRAIT_CALIBRATION_KEY, &saved, sizeof(saved)) == sizeof(saved)) 
+  {
     // Rotation 2 maps portrait (x, y) to (y, 239 - x). The saved corner
     // order therefore changes from TL, TR, BR, BL to TR, BR, BL, TL.
     const TouchCalibration rotated = {{
@@ -449,19 +483,21 @@ bool loadCalibration() {
   return valid;
 }
 
-bool saveCalibration() {
+bool saveCalibration() 
+{
   Preferences preferences;
-  if (!preferences.begin(PREFERENCES_NAMESPACE)) {
+  if (!preferences.begin(PREFERENCES_NAMESPACE)) 
+  {
     return false;
   }
 
-  const bool saved = preferences.putBytes(CALIBRATION_KEY, &pendingCalibration,
-                         sizeof(pendingCalibration)) == sizeof(pendingCalibration);
+  const bool saved = preferences.putBytes(CALIBRATION_KEY, &pendingCalibration, sizeof(pendingCalibration)) == sizeof(pendingCalibration);
   preferences.end();
   return saved;
 }
 
-uint16_t readTouchChannel(uint8_t command) {
+uint16_t readTouchChannel(uint8_t command) 
+{
   digitalWrite(TOUCH_CS_PIN, LOW);
   SPI.transfer(command);
   const uint16_t high = SPI.transfer(0);
@@ -470,14 +506,16 @@ uint16_t readTouchChannel(uint8_t command) {
   return (((high << 8) | low) >> 3) & RAW_MAX;
 }
 
-int readTouchPressure() {
+int readTouchPressure() 
+{
   const uint16_t z1 = readTouchChannel(0xB0);
   const uint16_t z2 = readTouchChannel(0xC0);
   // A disconnected or undriven input can return all zeros.
   return z1 ? RAW_MAX + z1 - z2 : 0;
 }
 
-TouchState readTouchPoint(TouchPoint &point) {
+TouchState readTouchPoint(TouchPoint &point) 
+{
   // TFT9341Touch keeps the display SPI transaction open between draws.
   SPI.endTransaction();
   SPI.beginTransaction(SPISettings(SPI_TOUCH_FREQUENCY, MSBFIRST, SPI_MODE0));
@@ -485,8 +523,10 @@ TouchState readTouchPoint(TouchPoint &point) {
   const int threshold = touchHandled ? MIN_HELD_PRESSURE : MIN_PRESSURE;
   int pressure = readTouchPressure();
   TouchPoint samples[3] = {};
-  if (pressure >= threshold && !touchHandled) {
-    for (TouchPoint &sample : samples) {
+  if (pressure >= threshold && !touchHandled) 
+  {
+    for (TouchPoint &sample : samples) 
+    {
       sample.x = readTouchChannel(0xD0);
       sample.y = readTouchChannel(0x90);
       delayMicroseconds(5);
@@ -497,21 +537,26 @@ TouchState readTouchPoint(TouchPoint &point) {
   SPI.endTransaction();
   SPI.beginTransaction(SPISettings(SPI_FREQUENCY, MSBFIRST, SPI_MODE0));
 
-  if (pressure < threshold) {
+  if (pressure < threshold) 
+  {
     return TouchState::Released;
   }
-  if (touchHandled) {
+  if (touchHandled) 
+  {
     return TouchState::Pressed;
   }
 
   // Choose the closest pair from the same three X/Y samples.
   int bestDistance = MAX_SAMPLE_JITTER + 1;
-  for (uint8_t i = 0; i < 2; ++i) {
-    for (uint8_t j = i + 1; j < 3; ++j) {
+  for (uint8_t i = 0; i < 2; ++i) 
+  {
+    for (uint8_t j = i + 1; j < 3; ++j) 
+    {
       const int dx = abs(static_cast<int>(samples[i].x) - samples[j].x);
       const int dy = abs(static_cast<int>(samples[i].y) - samples[j].y);
       const int distance = dx > dy ? dx : dy;
-      if (distance < bestDistance) {
+      if (distance < bestDistance) 
+      {
         bestDistance = distance;
         point.x = (samples[i].x + samples[j].x) / 2;
         point.y = (samples[i].y + samples[j].y) / 2;
@@ -521,15 +566,18 @@ TouchState readTouchPoint(TouchPoint &point) {
   return bestDistance <= MAX_SAMPLE_JITTER ? TouchState::Pressed : TouchState::Unstable;
 }
 
-void captureCalibrationPoint(const TouchPoint &point) {
+void captureCalibrationPoint(const TouchPoint &point) 
+{
   pendingCalibration.corners[nextCalibrationPoint++] = point;
-  if (nextCalibrationPoint < CAL_POINT_COUNT) {
+  if (nextCalibrationPoint < CAL_POINT_COUNT) 
+  {
     printTFT();
     return;
   }
 
   nextCalibrationPoint = 0;
-  if (!buildTouchTransform(pendingCalibration, touchTransform)) {
+  if (!buildTouchTransform(pendingCalibration, touchTransform)) 
+  {
     printTFT();
     drawText(73, 157, "Try again. Aim at the center.", 1, COLOR_ACCENT);
     return;
@@ -542,11 +590,14 @@ void captureCalibrationPoint(const TouchPoint &point) {
   printTFT();
 }
 
-void handleDashboardTouch(int16_t x, int16_t y) {
+void handleDashboardTouch(int16_t x, int16_t y) 
+{
   // Consume dismissal touches so underlying actions cannot fire accidentally.
   if (targetDropdownOpen) {
-    for (uint8_t i = 0; i < TARGET_COUNT; ++i) {
-      if (targetRow(i).contains(x, y)) {
+    for (uint8_t i = 0; i < TARGET_COUNT; ++i) 
+    {
+      if (targetRow(i).contains(x, y)) 
+      {
         selectedTarget = i;
         Serial.print("Selected target: ");
         Serial.println(targetNames[selectedTarget]);
@@ -559,75 +610,94 @@ void handleDashboardTouch(int16_t x, int16_t y) {
     return;
   }
 
-  if (calibrateHit.contains(x, y)) {
+  if (calibrateHit.contains(x, y)) 
+  {
     page = Page::Calibration;
     nextCalibrationPoint = 0;
     notice = nullptr;
     printTFT();
-  } else if (targetHit.contains(x, y)) {
+  } 
+  else if (targetHit.contains(x, y)) 
+  {
     targetDropdownOpen = true;
     printTFT();
-  } else if (infoHit.contains(x, y)) {
+  } 
+  else if (infoHit.contains(x, y)) 
+  {
     page = Page::Info;
     printTFT();
-  } else if (gotoHit.contains(x, y)) {
+  } 
+  else if (gotoHit.contains(x, y)) 
+  {
     Serial.print("GOTO requested for ");
     Serial.println(targetNames[selectedTarget]);
     showNotice("MOTION NOT CONNECTED");
-  } else if (captureHit.contains(x, y)) {
+  } 
+  else if (captureHit.contains(x, y)) 
+  {
     Serial.println("CAPTURE requested; camera/SD not connected");
     showNotice("CAMERA NOT CONNECTED");
   }
 }
 
-void touchTFT() {
+void touchTFT() 
+{
   const unsigned long now = millis();
-  if (now - lastTouchPoll < TOUCH_POLL_MS) {
+  if (now - lastTouchPoll < TOUCH_POLL_MS) 
+  {
     return;
   }
   lastTouchPoll = now;
 
   TouchPoint raw;
   const TouchState state = readTouchPoint(raw);
-  if (state == TouchState::Released) {
-    if (now - lastContactAt >= TOUCH_RELEASE_MS) {
+  if (state == TouchState::Released) 
+  {
+    if (now - lastContactAt >= TOUCH_RELEASE_MS) 
+    {
       touchHandled = false;
     }
     return;
   }
   lastContactAt = now;
-  if (touchHandled || state == TouchState::Unstable) {
+  if (touchHandled || state == TouchState::Unstable) 
+  {
     return;
   }
   touchHandled = true;
 
-  if (page == Page::Calibration) {
+  if (page == Page::Calibration) 
+  {
     captureCalibrationPoint(raw);
     return;
   }
 
   const ScreenPoint screen = mapTouch(raw, touchTransform);
-  if (screen.x < -TOUCH_EDGE_MARGIN || screen.x >= SCREEN_WIDTH + TOUCH_EDGE_MARGIN ||
-      screen.y < -TOUCH_EDGE_MARGIN || screen.y >= SCREEN_HEIGHT + TOUCH_EDGE_MARGIN) {
+  if (screen.x < -TOUCH_EDGE_MARGIN || screen.x >= SCREEN_WIDTH + TOUCH_EDGE_MARGIN || screen.y < -TOUCH_EDGE_MARGIN || screen.y >= SCREEN_HEIGHT + TOUCH_EDGE_MARGIN) 
+  {
     return;
   }
   const int16_t x = constrain(screen.x, 0, SCREEN_WIDTH - 1);
   const int16_t y = constrain(screen.y, 0, SCREEN_HEIGHT - 1);
 
-  if (page == Page::Dashboard) {
+  if (page == Page::Dashboard) 
+  {
     handleDashboardTouch(x, y);
-  } else if (backHit.contains(x, y)) {
+  } 
+  else if (backHit.contains(x, y)) 
+  {
     page = Page::Dashboard;
     printTFT();
-
   }
 }
 
-void setup() {
+void setup() 
+{
   Serial.begin(115200);
   setenv("TZ", LOCAL_TIMEZONE, 1);
   tzset();
-  if (WIFI_SSID[0] != '\0') {
+  if (WIFI_SSID[0] != '\0') 
+  {
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -636,15 +706,19 @@ void setup() {
   // GPIO35 on the classic ESP32 needs an external pull-up if the
   // touchscreen module does not already pull its IRQ line high.
   pinMode(TOUCH_IRQ_PIN, INPUT);
-  if (lcd.touched()) {
+  if (lcd.touched()) 
+  {
     Serial.println("Release the touchscreen to initialize the display.");
   }
 }
 
-void loop() {
-  if (!displayReady) {
+void loop() 
+{
+  if (!displayReady) 
+  {
     // The display library checks IRQ during begin(). Start with a released screen.
-    if (!lcd.touched()) {
+    if (!lcd.touched()) 
+    {
       lcd.begin();
       pinMode(TOUCH_IRQ_PIN, INPUT);
       lcd.setRotation(LANDSCAPE_ROTATION);
@@ -652,11 +726,14 @@ void loop() {
       printTFT();
       displayReady = true;
     }
-  } else {
+  } 
+  else 
+  {
     touchTFT();
     updateStatusBar(false);
 
-    if (notice && millis() - noticeStarted >= NOTICE_DURATION_MS) {
+    if (notice && millis() - noticeStarted >= NOTICE_DURATION_MS) 
+    {
       notice = nullptr;
       drawCameraStatus();
     }
