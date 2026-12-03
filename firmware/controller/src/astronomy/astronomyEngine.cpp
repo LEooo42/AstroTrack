@@ -28,7 +28,7 @@ static const BodyInfo bodies[] = {
   {BODY_URANUS, "URANUS", "PLANET"},
   {BODY_NEPTUNE, "NEPTUNE", "PLANET"}
 };
-static_assert(sizeof(bodies) / sizeof(bodies[0]) == static_cast<uint8_t>(SkyBody::Neptune) + 1, "Every SkyBody needs an entry in bodies");
+static_assert(sizeof(bodies) / sizeof(bodies[0]) == SKY_BODY_COUNT, "Every SkyBody needs an entry in bodies");
 
 /*
 Function to get the display name of a sky body
