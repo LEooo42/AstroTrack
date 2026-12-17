@@ -1,9 +1,7 @@
 #include "gui.h"
-
 #include <Arduino.h>
 #include <string.h>
 #include <time.h>
-
 #include "statusBar.h"
 #include "theme.h"
 #include "touchInput.h"
@@ -17,15 +15,22 @@
 
 tft9341touch lcd(TFT_CS_PIN, TFT_DC_PIN, TOUCH_CS_PIN, TOUCH_IRQ_PIN);
 
-// TFT9341Touch rotation 2 is the driver's standard landscape orientation.
+/* FT9341Touch rotation 2 is the drivers standard landscape orientation */
 constexpr uint8_t LANDSCAPE_ROTATION = 2;
 constexpr unsigned long STATUS_POLL_MS = 250;
 
+/* Page management */
 static Page activePage = Page::Calibration;
 static bool displayReady = false;
 static unsigned long lastStatusPoll = 0;
 
-/* Refreshes the clock and Wi-Fi readouts on the visible page. */
+/*
+Function to update the live data on the current page, including WiFi status and time
+Parameters:
+- redraw: Whether to redraw the entire page
+Returns:
+- None
+*/
 static void updateLiveData(bool redraw)
 {
   const unsigned long now = millis();
@@ -47,6 +52,10 @@ static void updateLiveData(bool redraw)
   if (activePage == Page::Info)
   {
     infoPageUpdate(clock, connected, redraw);
+  }
+  else if (activePage == Page::Dashboard)
+  {
+    dashboardUpdateLiveData(redraw);
   }
   else if (activePage == Page::AstronomyTest)
   {
@@ -103,7 +112,6 @@ void guiUpdate()
 {
   if (!displayReady)
   {
-    // The display library checks IRQ during begin(). Start with a released screen.
     if (!lcd.touched())
     {
       lcd.begin();
