@@ -1,12 +1,15 @@
 #include "dashboard.h"
 
 #include <Arduino.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "calibrationPage.h"
 #include "../gui.h"
 #include "../theme.h"
 #include "../../astronomy/skyTargets.h"
+#include "../../system/config.h"
+#include "../../system/timeManager.h"
 
 constexpr unsigned long NOTICE_DURATION_MS = 2500;
 
@@ -22,6 +25,15 @@ constexpr Rect infoHit = {0, 202, 108, 38};
 constexpr Rect gotoHit = {108, 202, 104, 38};
 constexpr Rect captureHit = {212, 202, 108, 38};
 constexpr Rect calibrateHit = {232, STATUS_BAR_HEIGHT, 88, 32};
+
+/* Live azimuth and altitude of the selected target, on the same line as the target button.
+   Each value is 5 characters wide, such as "359.9" or "+89.9". */
+constexpr int16_t POSITION_Y = 58;
+constexpr int16_t AZIMUTH_LABEL_X = 166;
+constexpr int16_t AZIMUTH_VALUE_X = AZIMUTH_LABEL_X + 3 * 6;
+constexpr int16_t ALTITUDE_LABEL_X = 244;
+constexpr int16_t ALTITUDE_VALUE_X = ALTITUDE_LABEL_X + 4 * 6;
+constexpr int16_t POSITION_VALUE_WIDTH = 5 * 6;
 
 /* Target menu: a grid that opens over the camera view, with the solar system bodies
    in one section and the star catalog objects in a second section below it */
@@ -50,6 +62,9 @@ static_assert(MENU_BOTTOM <= SCREEN_HEIGHT, "Every target must fit in the target
 constexpr Rect targetMenu = {MENU_X, MENU_Y, MENU_WIDTH, MENU_BOTTOM - MENU_Y};
 
 static uint8_t selectedTarget = static_cast<uint8_t>(SkyBody::Moon);
+static const ObserverSite site = {SITE_LATITUDE, SITE_LONGITUDE, SITE_ELEVATION};
+static time_t lastPositionTime = 0;
+static char lastPositionText[20] = "";
 static bool targetDropdownOpen = false;
 static const char *notice = nullptr;
 static unsigned long noticeStarted = 0;
@@ -124,6 +139,65 @@ static void drawCameraStatus()
   drawText(cameraStatus.x + (cameraStatus.width - labelWidth) / 2, cameraStatus.y + 4, label, 1, notice ? COLOR_ACCENT : COLOR_MUTED);
 }
 
+/*
+Function to draw the selected target's azimuth and altitude. Only redraws when the shown values change.
+Parameters:
+- position: The target's position, or nullptr to show --.- while it is unknown
+Returns:
+- None
+*/
+static void drawTargetPosition(const HorizontalPosition *position)
+{
+  char azimuth[8] = " --.-";
+  char altitude[8] = " --.-";
+  const bool visible = position && position->altitude > 0;
+  if (position)
+  {
+    snprintf(azimuth, sizeof(azimuth), "%5.1f", position->azimuth);
+    snprintf(altitude, sizeof(altitude), "%+5.1f", position->altitude);
+  }
+
+  /* Positions move slowly, so the values are usually unchanged from one second to the next */
+  char text[sizeof(lastPositionText)];
+  snprintf(text, sizeof(text), "%s %s %d", azimuth, altitude, visible);
+  if (strcmp(text, lastPositionText) == 0)
+  {
+    return;
+  }
+  memcpy(lastPositionText, text, sizeof(text));
+
+  // Altitude is green while the target is above the horizon, as on the astronomy test page.
+  lcd.fillRect(AZIMUTH_VALUE_X, POSITION_Y, POSITION_VALUE_WIDTH, 8, COLOR_BG);
+  lcd.fillRect(ALTITUDE_VALUE_X, POSITION_Y, POSITION_VALUE_WIDTH, 8, COLOR_BG);
+  drawText(AZIMUTH_VALUE_X, POSITION_Y, azimuth, 1, position ? COLOR_TEXT : COLOR_MUTED);
+  drawText(ALTITUDE_VALUE_X, POSITION_Y, altitude, 1, visible ? COLOR_SUCCESS : COLOR_MUTED);
+}
+
+void dashboardUpdateLiveData(bool redraw)
+{
+  if (redraw)
+  {
+    lastPositionTime = 0;
+    lastPositionText[0] = '\0';
+  }
+
+  time_t utc;
+  if (!timeGetUtc(utc))
+  {
+    drawTargetPosition(nullptr);
+    return;
+  }
+  if (utc == lastPositionTime)
+  {
+    return;
+  }
+  lastPositionTime = utc;
+
+  HorizontalPosition position;
+  const bool calculated = skyTargetGetPosition(selectedTarget, utc, site, position);
+  drawTargetPosition(calculated ? &position : nullptr);
+}
+
 void dashboardShowNotice(const char *message)
 {
   notice = message;
@@ -158,8 +232,8 @@ void dashboardDraw()
   drawText(14, 58, "TARGET", 1, COLOR_MUTED);
   drawText(56, 58, skyTargetName(selectedTarget), 1, COLOR_TEXT);
   drawText(142, 58, targetDropdownOpen ? "^" : "v", 1, COLOR_ACCENT);
-  drawText(166, 58, "AZ --.-", 1, COLOR_MUTED);
-  drawText(244, 58, "ALT --.-", 1, COLOR_MUTED);
+  drawText(AZIMUTH_LABEL_X, POSITION_Y, "AZ", 1, COLOR_MUTED);
+  drawText(ALTITUDE_LABEL_X, POSITION_Y, "ALT", 1, COLOR_MUTED);
   // The open target menu covers the bottom buttons, so they are only drawn while it is closed.
   if (targetDropdownOpen)
   {
